@@ -2,6 +2,14 @@
 
 Web dinamica de un foro para hablar de coches, hecha con Node.js, Express y PostgreSQL.
 
+## Archivos importantes en la raiz
+
+- `package.json`: dependencias y scripts de Railway/Node.
+- `server.js`: entrada principal que arranca la web.
+- `.env.example`: ejemplo de variables de entorno.
+- `schema.sql`: migracion SQL de PostgreSQL.
+- `README.md`: instrucciones de despliegue y pruebas.
+
 ## Funcionalidades
 
 - Crear temas con titulo, modelo, categoria, autor y mensaje.

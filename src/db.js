@@ -19,7 +19,7 @@ async function query(text, params) {
 }
 
 async function migrate() {
-  const schemaPath = path.join(__dirname, 'schema.sql');
+  const schemaPath = path.join(__dirname, '..', 'schema.sql');
   await pool.query(fs.readFileSync(schemaPath, 'utf8'));
 }
 

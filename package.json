@@ -2,13 +2,13 @@
   "name": "foro-coches-postgres",
   "version": "1.0.0",
   "description": "Foro dinamico de coches con Express y PostgreSQL.",
-  "main": "src/server.js",
+  "main": "server.js",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "db:migrate": "node scripts/migrate.js",
-    "start": "node src/server.js",
+    "start": "node server.js",
     "test": "npm run test:e2e",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed"
