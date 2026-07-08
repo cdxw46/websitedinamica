@@ -1,4 +1,6 @@
 const { test, expect } = require('@playwright/test');
+process.env.NODE_ENV = 'test';
+
 const db = require('../../src/db');
 
 test.beforeEach(async () => {
