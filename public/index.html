@@ -218,10 +218,24 @@
             <strong id="total">0</strong>
           </div>
           <div class="metric">
+            <div class="label">Pico RPS</div>
+            <strong id="peak">0</strong>
+          </div>
+          <div class="metric">
             <div class="label">Como usarlo</div>
-            <p>Apunta tu dominio de Railway a este servicio y manda el trafico de prueba a <code>/target</code>.</p>
+            <p>Cuenta toda request HTTP que llegue a este contenedor en Railway. Si el debug no muestra requests recientes, el trafico no esta llegando a esta app.</p>
           </div>
         </aside>
+      </section>
+
+      <section class="card" style="margin-top: 18px;">
+        <p class="eyebrow">Debug</p>
+        <h2>Ultimas requests recibidas</h2>
+        <div class="metric">
+          <div class="label">Nota</div>
+          <p id="debug-note">Cargando debug...</p>
+        </div>
+        <div id="recent" class="metric"></div>
       </section>
     </main>
 
@@ -231,9 +245,12 @@
       const chart = document.getElementById('chart');
       const rps = document.getElementById('rps');
       const total = document.getElementById('total');
+      const peak = document.getElementById('peak');
       const target = document.getElementById('target');
       const copy = document.getElementById('copy');
       const copyStatus = document.getElementById('copy-status');
+      const debugNote = document.getElementById('debug-note');
+      const recent = document.getElementById('recent');
 
       for (let index = 0; index < 60; index += 1) {
         const bar = document.createElement('div');
@@ -258,8 +275,23 @@
         const stats = await response.json();
         rps.textContent = stats.requests_per_second.toLocaleString('es-ES');
         total.textContent = stats.total_requests.toLocaleString('es-ES');
+        peak.textContent = stats.peak_rps.toLocaleString('es-ES');
         target.textContent = stats.target_url;
         renderChart(stats.requests_per_second);
+      }
+
+      async function loadDebug() {
+        const response = await fetch('/api/debug', { cache: 'no-store' });
+        const debug = await response.json();
+        debugNote.textContent = debug.note;
+        if (!debug.recent_requests.length) {
+          recent.innerHTML = '<p>No ha llegado ninguna request contable al contenedor todavia.</p>';
+          return;
+        }
+        recent.innerHTML = debug.recent_requests.slice(0, 8).map((item) => `
+          <p><strong>${item.method} ${item.path}</strong><br>
+          <small>${item.time} · host=${item.host} · from=${item.remote_addr}</small></p>
+        `).join('');
       }
 
       copy.addEventListener('click', async () => {
@@ -271,7 +303,9 @@
       });
 
       loadStats();
+      loadDebug();
       setInterval(loadStats, 1000);
+      setInterval(loadDebug, 3000);
     </script>
   </body>
 </html>

@@ -14,12 +14,18 @@ Basado en la idea del proyecto [`Triotion/layer7-dstat`](https://github.com/Trio
 
 ## Como cuenta requests
 
+- Cuenta toda request HTTP que llega al proceso de esta app en Railway.
 - `GET/POST /target`: endpoint principal para medir RPS.
 - Requests a `/` tambien cuentan, porque muchos tests L7 apuntan directamente al dominio.
 - Otras rutas distintas de `/api/*`, `/health` y `/favicon.ico` tambien se cuentan.
 - El polling `/api/stats` y `/health` no se cuentan para no inflar las estadisticas.
 
-Importante: solo se cuentan requests que lleguen a este servicio. Si quieres medir `www.dstat.ch`, ese dominio debe apuntar al servicio Railway de este repo.
+Importante: Railway no permite capturar todo el trafico de la maquina/host como un VPS con `tcpdump`, `iptables` o eBPF. La app solo puede contar requests HTTP que Railway entregue a este contenedor. Si mandas 1-2k req/s y el panel marca 0, el trafico no esta llegando a este servicio/dominio.
+
+Para diagnosticarlo:
+
+- `https://www.dstat.ch/api/debug` muestra rutas y ultimas requests que si llegaron al contenedor.
+- Si `recent_requests` sale vacio mientras mandas trafico, el DNS/proxy/origen del trafico no apunta a este Railway service.
 
 ## Railway
 
@@ -61,6 +67,7 @@ Cuando este activo:
 - Endpoint para contar requests: `https://www.dstat.ch/target`
 - El root tambien cuenta requests: `https://www.dstat.ch/`
 - API: `https://www.dstat.ch/api/stats`
+- Debug: `https://www.dstat.ch/api/debug`
 - Healthcheck: `https://www.dstat.ch/health`
 
 ## Ejecutar en local
