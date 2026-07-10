@@ -45,17 +45,43 @@ func TestTargetRequestsAreCounted(t *testing.T) {
 	}
 }
 
-func TestDashboardAndStatsAreNotCounted(t *testing.T) {
+func TestDomainRootAndTargetAreCounted(t *testing.T) {
 	server := newDstatServer("./public")
 	handler := server.routes()
 
-	for _, path := range []string{"/", "/api/stats", "/health"} {
+	for _, path := range []string{"/", "/target", "/anything"} {
+		request := httptest.NewRequest(http.MethodGet, path, nil)
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+	}
+
+	if server.total.Load() != 3 {
+		t.Fatalf("expected root/target/anything requests to be counted, got %d", server.total.Load())
+	}
+}
+
+func TestStatsAndHealthAreNotCounted(t *testing.T) {
+	server := newDstatServer("./public")
+	handler := server.routes()
+
+	for _, path := range []string{"/api/stats", "/health", "/favicon.ico"} {
 		request := httptest.NewRequest(http.MethodGet, path, nil)
 		response := httptest.NewRecorder()
 		handler.ServeHTTP(response, request)
 	}
 
 	if server.total.Load() != 0 {
-		t.Fatalf("expected dashboard/API requests to be ignored, got %d", server.total.Load())
+		t.Fatalf("expected API/health requests to be ignored, got %d", server.total.Load())
+	}
+}
+
+func TestForwardedHostIsUsedForTargetURL(t *testing.T) {
+	request := httptest.NewRequest(http.MethodGet, "/api/stats", nil)
+	request.Host = "internal.railway.app"
+	request.Header.Set("X-Forwarded-Host", "www.dstat.ch")
+	request.Header.Set("X-Forwarded-Proto", "https")
+
+	if got := publicTargetURL(request); got != "https://www.dstat.ch/target" {
+		t.Fatalf("unexpected forwarded target URL: %s", got)
 	}
 }

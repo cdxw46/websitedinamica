@@ -1,0 +1,7 @@
+providers = ["go"]
+
+[phases.build]
+cmds = ["go build -o dstat-ch ."]
+
+[start]
+cmd = "./dstat-ch"

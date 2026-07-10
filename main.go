@@ -70,7 +70,8 @@ func (s *dstatServer) target(w http.ResponseWriter, _ *http.Request) {
 
 func (s *dstatServer) countedDashboard(next http.Handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		// The dashboard itself and API polling are excluded so they do not inflate RPS.
+		// API polling and healthchecks are excluded so they do not inflate RPS.
+		// Requests to "/" are counted because, in real L7 tests, traffic often hits the domain root.
 		if shouldCountPath(r.URL.Path) {
 			s.countRequest()
 		}
@@ -84,21 +85,34 @@ func (s *dstatServer) countRequest() {
 }
 
 func shouldCountPath(path string) bool {
-	if path == "/" || path == "/health" || strings.HasPrefix(path, "/api/") {
+	if path == "/health" || path == "/favicon.ico" || strings.HasPrefix(path, "/api/") {
 		return false
 	}
 	return true
 }
 
 func publicTargetURL(r *http.Request) string {
-	proto := r.Header.Get("X-Forwarded-Proto")
+	proto := firstForwardedValue(r.Header.Get("X-Forwarded-Proto"))
 	if proto == "" {
 		proto = "https"
 		if r.TLS == nil && strings.HasPrefix(r.Host, "localhost") {
 			proto = "http"
 		}
 	}
-	return fmt.Sprintf("%s://%s/target", proto, r.Host)
+
+	host := firstForwardedValue(r.Header.Get("X-Forwarded-Host"))
+	if host == "" {
+		host = r.Host
+	}
+
+	return fmt.Sprintf("%s://%s/target", proto, host)
+}
+
+func firstForwardedValue(value string) string {
+	if value == "" {
+		return ""
+	}
+	return strings.TrimSpace(strings.Split(value, ",")[0])
 }
 
 func writeJSON(w http.ResponseWriter, value any) {

@@ -15,8 +15,9 @@ Basado en la idea del proyecto [`Triotion/layer7-dstat`](https://github.com/Trio
 ## Como cuenta requests
 
 - `GET/POST /target`: endpoint principal para medir RPS.
-- Otras rutas distintas de `/`, `/api/*` y `/health` tambien se cuentan.
-- El dashboard `/`, el polling `/api/stats` y `/health` no se cuentan para no inflar las estadisticas.
+- Requests a `/` tambien cuentan, porque muchos tests L7 apuntan directamente al dominio.
+- Otras rutas distintas de `/api/*`, `/health` y `/favicon.ico` tambien se cuentan.
+- El polling `/api/stats` y `/health` no se cuentan para no inflar las estadisticas.
 
 Importante: solo se cuentan requests que lleguen a este servicio. Si quieres medir `www.dstat.ch`, ese dominio debe apuntar al servicio Railway de este repo.
 
@@ -31,6 +32,12 @@ PORT
 ```
 
 Railway la crea automaticamente, asi que normalmente no tienes que añadir ninguna variable manual.
+
+El repo incluye `railway.json` y `nixpacks.toml` para que Railway use Go explicitamente:
+
+- Build: `go build -o dstat-ch .`
+- Start: `./dstat-ch`
+- Healthcheck: `/health`
 
 ### Dominio `www.dstat.ch`
 
@@ -52,6 +59,7 @@ Cuando este activo:
 
 - Dashboard: `https://www.dstat.ch/`
 - Endpoint para contar requests: `https://www.dstat.ch/target`
+- El root tambien cuenta requests: `https://www.dstat.ch/`
 - API: `https://www.dstat.ch/api/stats`
 - Healthcheck: `https://www.dstat.ch/health`
 
