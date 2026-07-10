@@ -1,88 +1,80 @@
-# Foro Coches Postgres
+# Layer 7 Dstat para www.dstat.ch
 
-Web dinamica de un foro para hablar de coches, hecha con Node.js, Express y PostgreSQL.
+Dstat web ligero en Go para ver requests por segundo en tiempo real. Esta version esta adaptada para Railway y usa el `PORT` que Railway inyecta automaticamente.
+
+Basado en la idea del proyecto [`Triotion/layer7-dstat`](https://github.com/Triotion/layer7-dstat), con ajustes para despliegue directo en Railway.
 
 ## Archivos importantes en la raiz
 
-- `package.json`: dependencias y scripts de Railway/Node.
-- `server.js`: entrada principal que arranca la web.
-- `.env.example`: ejemplo de variables de entorno.
-- `schema.sql`: migracion SQL de PostgreSQL.
-- `README.md`: instrucciones de despliegue y pruebas.
+- `go.mod`: modulo Go para que Railway detecte el proyecto como Go.
+- `main.go`: servidor HTTP principal.
+- `public/index.html`: dashboard web.
+- `.env.example`: ejemplo local.
+- `README.md`: instrucciones de Railway.
 
-## Funcionalidades
+## Como cuenta requests
 
-- Crear temas con titulo, modelo, categoria, autor y mensaje.
-- Listar debates con busqueda y filtro por categoria.
-- Ver detalle de un tema con contador de vistas.
-- Votar temas.
-- Publicar respuestas.
-- Persistencia real en PostgreSQL.
-- Tests end-to-end con Playwright.
+- `GET/POST /target`: endpoint principal para medir RPS.
+- Otras rutas distintas de `/`, `/api/*` y `/health` tambien se cuentan.
+- El dashboard `/`, el polling `/api/stats` y `/health` no se cuentan para no inflar las estadisticas.
 
-## Variables de entorno
+Importante: solo se cuentan requests que lleguen a este servicio. Si quieres medir `www.dstat.ch`, ese dominio debe apuntar al servicio Railway de este repo.
 
-Copia `.env.example` a `.env` para desarrollo local:
+## Railway
 
-```bash
-cp .env.example .env
-```
+No necesitas Postgres ni `DATABASE_URL` para este dstat.
 
-La variable obligatoria es:
+Railway solo necesita:
 
 ```text
-DATABASE_URL=postgres://usuario:password@host:puerto/base
+PORT
 ```
 
-## Railway + Postgres
+Railway la crea automaticamente, asi que normalmente no tienes que añadir ninguna variable manual.
 
-Si la web y Postgres estan dentro del mismo proyecto de Railway:
+### Dominio `www.dstat.ch`
 
-1. En el servicio web crea una variable llamada `DATABASE_URL`.
-2. Como valor pon exactamente:
+En Railway:
+
+1. Entra al servicio web.
+2. Ve a **Settings** -> **Networking**.
+3. Añade el custom domain:
 
 ```text
-${{ Postgres.DATABASE_URL }}
+www.dstat.ch
 ```
 
-3. Guarda los cambios y redeploya el servicio.
+4. Railway te dara un registro DNS, normalmente un `CNAME`.
+5. En tu proveedor DNS crea ese `CNAME` para `www`.
+6. Espera a que Railway marque el dominio como activo.
 
-No hace falta pegar a mano la URL publica de Postgres dentro de Railway; la referencia `${{ Postgres.DATABASE_URL }}` conecta el servicio con la base correcta.
+Cuando este activo:
+
+- Dashboard: `https://www.dstat.ch/`
+- Endpoint para contar requests: `https://www.dstat.ch/target`
+- API: `https://www.dstat.ch/api/stats`
+- Healthcheck: `https://www.dstat.ch/health`
 
 ## Ejecutar en local
 
-Instala dependencias:
-
 ```bash
-npm install
+go run .
 ```
 
-Aplica migraciones:
-
-```bash
-npm run db:migrate
-```
-
-Arranca la web:
-
-```bash
-npm start
-```
-
-Abre `http://localhost:3000`.
-
-## Tests end-to-end
-
-Los tests esperan una base disponible en `DATABASE_URL`. Si no defines una variable, usan:
+Abre:
 
 ```text
-postgres://postgres:postgres@127.0.0.1:5432/foro_coches_test
+http://localhost:8080/
 ```
 
-Ejecuta:
+Prueba el contador:
 
 ```bash
-npm test
+curl http://localhost:8080/target
 ```
 
-Los tests cubren crear un tema, votar, responder y buscar en el foro.
+## Tests
+
+```bash
+go test ./...
+```
